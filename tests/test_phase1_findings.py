@@ -313,6 +313,33 @@ def test_CH9B_03_robotic_parking_deluge():
     assert tank(r).spec.startswith("60")
 
 
+def test_CH9B_03b_robotic_deluge_fully_protects_for_table_9_30():
+    """#4.1.5 (p.694): Table 9.30 applies when Tables 9.18-9.28 fully protect the
+    building. Table 9.24.B.1 deluge does that even though the system name has no
+    'sprinkler', so electrical / computer rooms must not print as not required.
+    Table 9.29 stays R8-gated (no sprinkler system to extend). Tunnel Table 9.28
+    deluge protects the tunnel, not a hose-reel-only host."""
+    r = report(occupancy="parking_enclosed", height_m=8, ground_floor_bua_m2=1000,
+               plot_area_m2=5000, has_robotic_parking=True, has_computer_room=True,
+               has_main_electrical_room=True)
+    assert lines(r, "FP", "Deluge Water Spray System")
+    assert not engine.building_sprinklered(r.building)
+    elec = lines(r, "FP", "Main Electrical Room")
+    assert elec and elec[0].status == "required" and "Table 9.30.H" in elec[0].code_ref
+    comp = lines(r, "FP", "Computer Room")
+    assert comp and comp[0].status == "required" and "Table 9.30.E" in comp[0].code_ref
+    stair = lines(r, "FP", "Stair Shaft Sprinklers", status="not_required")
+    assert stair and "#4.13.1" in stair[0].code_ref
+    openp = report(occupancy="parking_open", height_m=9, ground_floor_bua_m2=1500,
+                   plot_area_m2=5000, has_main_electrical_room=True)
+    assert lines(openp, "FP", "Main Electrical Room", status="not_required")
+    tun = report(occupancy="business", height_m=10, ground_floor_bua_m2=400,
+                 plot_area_m2=1000, has_tunnel=True, tunnel_kind="cable",
+                 tunnel_length_m=40, has_main_electrical_room=True)
+    assert lines(tun, "FP", "Automatic Deluge Water Spray")
+    assert lines(tun, "FP", "Main Electrical Room", status="not_required")
+
+
 def test_CH9B_04_covered_shaded_parking():
     r = report(occupancy="parking_open", height_m=4, floors_above_grade=1, ground_floor_bua_m2=5000,
                is_covered_shaded_parking=True)

@@ -382,9 +382,25 @@ def _pick_band(h: float) -> Optional[str]:
 
 def _sprinkler_required(items: List[Requirement]) -> bool:
     """True when the building's Ch 9 general rules or table row require an
-    automatic sprinkler system (the #4.1.5 / #4.13.1 'fully protected' test)."""
+    automatic sprinkler system (ruling R8 / #4.13.1: Table 9.29 extends that
+    sprinkler system). Deluge-only rows (Table 9.24.B) do not count here."""
     return any("sprinkler" in (it.system or "").lower() and it.status == "required"
                for it in items)
+
+
+def _fully_protected(items: List[Requirement]) -> bool:
+    """#4.1.5 (p.694): Table 9.30 applies when the occupancy table fully protects
+    the building per Tables 9.18 to 9.28. Automatic sprinklers count, and so does
+    a required occupancy-table deluge (Table 9.24.B robotic / mechanical parking).
+    Tunnel Table 9.28 deluge protects the tunnel, not the host building."""
+    if _sprinkler_required(items):
+        return True
+    return any(
+        it.status == "required"
+        and "deluge" in (it.system or "").lower()
+        and not (it.source_rule or "").startswith("tunnel_")
+        for it in items
+    )
 
 
 def building_sprinklered(b: Building, fp_rules: Optional[Dict[str, Any]] = None) -> bool:
@@ -916,12 +932,15 @@ def evaluate_fp(b: Building, rules: Dict[str, Any],
     if kiosk_items:
         blocks.append(SectionBlock(title="FP - Kiosk (Ch 1, Table 1.9 item 48)", items=kiosk_items))
 
-    # Determine if matched FP branch + general REQUIRES (status=required) any sprinkler system.
-    # Various-locations items annotated with `requires_sprinkler_system: true` are suppressed
-    # when the building's branch does not mandate sprinklers (e.g. small villas where
-    # sprinklers are only "recommended").
-    sprinkler_required = host_sprinklered or _sprinkler_required(
-        list(gen) + list(branch_items) + list(kiosk_items))
+    # Determine if matched FP branch + general REQUIRES (status=required) any sprinkler
+    # system (ruling R8 / Table 9.29) or fully protects the building (#4.1.5 / Table
+    # 9.30). Various-locations items annotated with `requires_sprinkler_system: true`
+    # are suppressed when the building's branch does not mandate sprinklers (e.g. small
+    # villas where sprinklers are only "recommended"). Table 9.30 uses the broader
+    # fully-protected test so a Table 9.24.B deluge building is not treated as bare.
+    scope = list(gen) + list(branch_items) + list(kiosk_items)
+    sprinkler_required = host_sprinklered or _sprinkler_required(scope)
+    fully_protected = host_sprinklered or _fully_protected(scope)
     # #4.13.1 (p.749): Table 9.29 extends the building sprinkler system. Ruling R8
     # (12.10.2026): gated rows print a #4.13.1 not_required note in a building whose
     # table row gives no automatic sprinkler system.
@@ -931,11 +950,12 @@ def evaluate_fp(b: Building, rules: Dict[str, Any],
     # Any missing input in the Ch 9 branch can decide the sprinkler system (outlet area,
     # tenancy, plot, row F size ...): with no sprinkler line required, the gated lines are
     # NOT EVALUATED, never a pass (verifier re-check 28.10.2026).
-    row_unknown = (not sprinkler_required
-                   and any("NOT EVALUATED" in (it.system or "") for it in branch_items))
+    ne_in_row = any("NOT EVALUATED" in (it.system or "") for it in branch_items)
+    row_unknown_spr = (not sprinkler_required) and ne_in_row
+    row_unknown_prot = (not fully_protected) and ne_in_row
 
-    def _gated(it, why, ref):
-        if row_unknown:
+    def _gated(it, why, ref, unknown):
+        if unknown:
             return Requirement(
                 system=f"{it.system} - NOT EVALUATED", status="required",
                 spec="Not evaluated: depends on the building sprinkler system",
@@ -953,7 +973,8 @@ def evaluate_fp(b: Building, rules: Dict[str, Any],
                                  and not r.get("silent_when_unsprinklered")], b):
             ne = _gated(it, "#4.13.1 extends the building sprinkler system to the Table 9.29 "
                             "locations (ruling R8).",
-                        "Ch 9, #4.13.1 / " + (it.code_ref or "").replace("Ch 9, #4.13.1 / ", ""))
+                        "Ch 9, #4.13.1 / " + (it.code_ref or "").replace("Ch 9, #4.13.1 / ", ""),
+                        row_unknown_spr)
             if ne:
                 var_items.append(ne)
                 continue
@@ -969,17 +990,20 @@ def evaluate_fp(b: Building, rules: Dict[str, Any],
         blocks.append(SectionBlock(title="FP - Various Locations & Extensions (Table 9.29)", items=var_items))
 
     # #4.1.5 (p.694): Table 9.30 systems apply only when the main building is fully
-    # protected. Rooms marked `requires_sprinkler_system` (ruling R14, 12.10.2026) are
-    # gated on the same test as Table 9.29 and replaced by a #4.1.5 note otherwise.
+    # protected per Tables 9.18 to 9.28. Rooms marked `requires_sprinkler_system`
+    # (ruling R14, 12.10.2026) are gated on that fully-protected test (sprinklers or
+    # occupancy-table deluge) and replaced by a #4.1.5 note otherwise. Table 9.29
+    # stays on the R8 sprinkler-name test: #4.13.1 extends a sprinkler system.
     aux_rules = rules.get("auxiliary_rooms", []) or []
     aux_items = _collect_flag(
-        [r for r in aux_rules if (not r.get("requires_sprinkler_system")) or sprinkler_required], b)
-    if not sprinkler_required:
+        [r for r in aux_rules if (not r.get("requires_sprinkler_system")) or fully_protected], b)
+    if not fully_protected:
         for it in _collect_flag([r for r in aux_rules if r.get("requires_sprinkler_system")
                                  and not r.get("silent_when_unsprinklered")], b):
             ne = _gated(it, "Table 9.30 systems apply when the main building is fully "
                             "protected (#4.1.5).",
-                        "Ch 9, #4.1.5 / " + (it.code_ref or "").replace("Ch 9, ", ""))
+                        "Ch 9, #4.1.5 / " + (it.code_ref or "").replace("Ch 9, ", ""),
+                        row_unknown_prot)
             if ne:
                 aux_items.append(ne)
                 continue
