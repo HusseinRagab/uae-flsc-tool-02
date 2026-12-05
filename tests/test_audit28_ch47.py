@@ -51,6 +51,35 @@ def test_H1_theme_park_tick_requires_evc_item_5():
         assert not [it for it in items(r, "EVC") if it.status == "not_required"], kw
 
 
+def test_H3_item_9_blank_gfa_on_multistorey_is_not_evaluated():
+    """Table 7.3 item 9 p.439 keys on built-up area of all floors (#4.1.11 p.695). A
+    3-storey warehouse with GF BUA 4000 m2 and GFA left blank must not print EVC as
+    not required: the ground floor alone is never taken as the total (CH9A-17)."""
+    blank = report(occupancy="storage_industrial", height_m=12, floors_above_grade=3,
+                   gross_floor_area_m2=0, ground_floor_bua_m2=4000, plot_area_m2=8000,
+                   hazard_class="OH2", sum_gf_bua_m2=4000)
+    ne = [it for it in items(blank, "EVC") if "NOT EVALUATED" in it.system]
+    assert len(ne) == 1 and ne[0].status == "not_evaluated"
+    assert "Table 7.3 item 9" in ne[0].code_ref
+    assert not [it for it in items(blank, "EVC") if it.status == "not_required"]
+    known = report(occupancy="storage_industrial", height_m=12, floors_above_grade=3,
+                   gross_floor_area_m2=12000, ground_floor_bua_m2=4000, plot_area_m2=8000,
+                   hazard_class="OH2", sum_gf_bua_m2=4000)
+    e = named(known, "EVC", EVC)
+    assert len(e) == 1 and e[0].status == "required" and "Table 7.3 item 9" in e[0].code_ref
+    basement = report(occupancy="storage_industrial", height_m=10, floors_above_grade=1,
+                      floors_below_grade=1, depth_below_grade_m=4,
+                      gross_floor_area_m2=0, ground_floor_bua_m2=4000, basement_bua_m2=4000,
+                      plot_area_m2=8000, hazard_class="OH2", sum_gf_bua_m2=4000)
+    bne = [it for it in items(basement, "EVC") if "NOT EVALUATED" in it.system]
+    assert len(bne) == 1 and bne[0].status == "not_evaluated"
+    single = report(occupancy="storage_industrial", height_m=8, floors_above_grade=1,
+                    gross_floor_area_m2=0, ground_floor_bua_m2=4000, plot_area_m2=8000,
+                    hazard_class="OH2", sum_gf_bua_m2=4000)
+    assert status_of(single, "EVC", "Emergency Voice Evacuation (EVC) - small storage/industrial") \
+        == ["not_required"]
+
+
 def test_H3_item_9_uses_larger_of_gfa_and_gf_bua_and_blank_is_not_evaluated():
     """Table 7.3 item 9 p.439 'STORAGE AND INDUSTRIAL OCCUPANCIES HAVING BUILT-UP AREA MORE
     THAN 5000 m2'. GFA blank, GF BUA 8000 m2: required. Both blank: NOT EVALUATED."""
