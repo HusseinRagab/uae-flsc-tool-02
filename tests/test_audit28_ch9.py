@@ -145,6 +145,39 @@ def test_F9A_03_blank_plot_never_takes_the_lowest_row():
                  "not_evaluated")
 
 
+def test_F9A_03_villa_blank_basement_bua_never_passes_table_9_23():
+    """p.716 Table 9.23.A.3 / p.717 Table 9.23.B.4: basement built-up area more than
+    1500 m2 requires basement sprinklers, hose reel, 250 gpm / 30 min. A basement count
+    with the area left blank is never taken as 1500 m2 or less (F9A-03)."""
+    kw = dict(height_m=8, floors_above_grade=2, floors_below_grade=1,
+              ground_floor_bua_m2=400, plot_area_m2=800, gross_floor_area_m2=800)
+    blank = report(occupancy="villa_private", basement_bua_m2=0, **kw)
+    ne = named(blank, "Basement Built-up Area (Table 9.23.A.3) - NOT EVALUATED", "not_evaluated")
+    assert len(ne) == 1 and ne[0].page_ref == "p.716"
+    assert "villa_private_basement_1500" not in branches(blank)
+    assert not named(blank, "Automatic Sprinkler System (basements)", "required")
+    assert not named(blank, "Automatic Sprinkler System (basements)", "not_required")
+    stair = named(blank, "Stair Shaft Sprinklers")
+    assert stair and stair[0].status == "not_evaluated"
+    known = report(occupancy="villa_private", basement_bua_m2=2000, **kw)
+    assert "villa_private_basement_1500" in branches(known)
+    assert named(known, "Automatic Sprinkler System (basements)", "required")
+    none = report(occupancy="villa_private", floors_below_grade=0, basement_bua_m2=0,
+                  height_m=8, floors_above_grade=2, ground_floor_bua_m2=400, plot_area_m2=800,
+                  gross_floor_area_m2=800)
+    assert not named(none, "Basement Built-up Area (Table 9.23.A.3) - NOT EVALUATED")
+    covered = report(occupancy="villa_private", basement_bua_m2=0, height_m=8,
+                     floors_above_grade=2, floors_below_grade=1, ground_floor_bua_m2=2000,
+                     plot_area_m2=4000, gross_floor_area_m2=4000)
+    assert "villa_private_ground_1500" in branches(covered)
+    assert not named(covered, "Basement Built-up Area (Table 9.23.A.3) - NOT EVALUATED")
+    comm = report(occupancy="villa_commercial", basement_bua_m2=0, **kw)
+    cne = named(comm, "Basement Built-up Area (Table 9.23.B.4) - NOT EVALUATED", "not_evaluated")
+    assert len(cne) == 1 and cne[0].page_ref == "p.717"
+    conv = report(occupancy="villa_private", villa_converted_use=True, basement_bua_m2=0, **kw)
+    assert not named(conv, "Basement Built-up Area (Table 9.23.A.3) - NOT EVALUATED")
+
+
 # ------------------------------------------------------------ F9A-04 / PR #18 residual
 def test_F9A_04_single_exit_over_3600_takes_table_9_21_c_only():
     """p.709 #4.5.3 / Table 9.21.c.2 'MORE THAN 500 m2' (no upper bound): 300 gpm @ 4.5 bar."""
