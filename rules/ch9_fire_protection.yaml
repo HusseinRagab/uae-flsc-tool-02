@@ -186,6 +186,23 @@ branches:
         spec: "30 minutes duration"
         detail: "Table 9.23.A.3 vi (p.716): capacity of 30 minutes of operation, complete with low water level detection and instantaneous refilling arrangement."
 
+  - id: villa_private_basement_not_evaluated
+    # Table 9.23.A.3 (p.716) keys on basement built-up area more than 1500 m2. A basement
+    # count with the area left blank is never taken as 1500 m2 or less (standing rule:
+    # a blank never counts as a pass). When the ground floor is already more than 1500 m2,
+    # row A.2 already sprinklers the basements, so this line is not printed.
+    match:
+      occupancy: villa_private
+      floors_below_grade_gt: 0
+      basement_bua_m2_lte: 0
+      ground_floor_bua_m2_lte: 1500
+    section: "Ch 9, #4.7.1 / Table 9.23.A.3"
+    page: "p.716"
+    systems:
+      - name: "Basement Built-up Area (Table 9.23.A.3) - NOT EVALUATED"
+        spec: "Not evaluated: enter the basement built-up area"
+        detail: "Table 9.23.A.3 (p.716) requires sprinklers throughout the basements, a hose reel on the basement and ground floor, and a 250 gpm / 30 minute pump and tank where the basement built-up area is more than 1500 m2. A basement is stated (floors below grade) but the basement built-up area is not entered, so row A.3 is not evaluated. A blank area is never taken as 1500 m2 or less (same as F9A-03 for ground-floor area). The ground floor is 1500 m2 or less, so row A.2 does not already cover the basements."
+
   - id: villa_commercial_base
     match: {occupancy: villa_commercial}
     section: "Ch 9, #4.7.1 / Table 9.23.B"
@@ -267,6 +284,21 @@ branches:
         duty: tank
         spec: "30 minutes duration"
         detail: "Table 9.23.B.4 vi (p.717): capacity of 30 minutes of operation, complete with low water level detection and instantaneous refilling arrangement."
+
+  - id: villa_commercial_basement_not_evaluated
+    # Table 9.23.B.4 (p.717) keys on basement built-up area more than 1500 m2. Same
+    # blank-never-a-pass rule as villa_private_basement_not_evaluated / F9A-03.
+    match:
+      occupancy: villa_commercial
+      floors_below_grade_gt: 0
+      basement_bua_m2_lte: 0
+      ground_floor_bua_m2_lte: 1500
+    section: "Ch 9, #4.7.1 / Table 9.23.B.4"
+    page: "p.717"
+    systems:
+      - name: "Basement Built-up Area (Table 9.23.B.4) - NOT EVALUATED"
+        spec: "Not evaluated: enter the basement built-up area"
+        detail: "Table 9.23.B.4 (p.717) requires sprinklers throughout the basements, a hose reel on the basement and ground floor, and a 250 gpm / 30 minute pump and tank where the basement built-up area is more than 1500 m2. A basement is stated (floors below grade) but the basement built-up area is not entered, so row B.4 is not evaluated. A blank area is never taken as 1500 m2 or less (same as F9A-03 for ground-floor area). The ground floor is 1500 m2 or less, so row B.3 does not already cover the basements."
 
   - id: mall_covered
     match: {occupancy: mall_covered}
@@ -1190,7 +1222,7 @@ branches:
       ground_floor_bua_m2_lte: 900
     # Owner ruling 12.10.2026, P3 App Q1: a converted villa takes Table 9.21.d alone; the
     # Table 9.23 villa rows (#4.7.1, p.716) are suppressed (#4.5.4, p.710).
-    suppresses: [lowrise_public_upto_500, lowrise_public_501_3600, lowrise_public_over_3600, lowrise_residential_upto_3600, lowrise_residential_over_3600, lowrise_residential_large_plot_tier1, lowrise_residential_large_plot_tier2, lowrise_residential_large_plot_tier3, lowrise_single_exit_small, lowrise_single_exit_over_500, villa_private_base, villa_private_ground_1500, villa_private_basement_1500, villa_commercial_base, villa_commercial_plot_20000, villa_commercial_ground_1500, villa_commercial_basement_1500, lowrise_public_gf_missing, lowrise_residential_gf_missing, lowrise_residential_plot_missing]
+    suppresses: [lowrise_public_upto_500, lowrise_public_501_3600, lowrise_public_over_3600, lowrise_residential_upto_3600, lowrise_residential_over_3600, lowrise_residential_large_plot_tier1, lowrise_residential_large_plot_tier2, lowrise_residential_large_plot_tier3, lowrise_single_exit_small, lowrise_single_exit_over_500, villa_private_base, villa_private_ground_1500, villa_private_basement_1500, villa_private_basement_not_evaluated, villa_commercial_base, villa_commercial_plot_20000, villa_commercial_ground_1500, villa_commercial_basement_1500, villa_commercial_basement_not_evaluated, lowrise_public_gf_missing, lowrise_residential_gf_missing, lowrise_residential_plot_missing]
     section: "Ch 9, #4.5.4 / Table 9.21.d.1 (GF BUA less than 900 m2, irrespective of stairs)"
     page: "p.710"
     systems:
@@ -1216,7 +1248,7 @@ branches:
       exit_stairs_gte: 2
     # Owner ruling 12.10.2026, P3 App Q1: a converted villa takes Table 9.21.d alone; the
     # Table 9.23 villa rows (#4.7.1, p.716) are suppressed (#4.5.4, p.710).
-    suppresses: [lowrise_public_upto_500, lowrise_public_501_3600, lowrise_public_over_3600, lowrise_residential_upto_3600, lowrise_residential_over_3600, lowrise_residential_large_plot_tier1, lowrise_residential_large_plot_tier2, lowrise_residential_large_plot_tier3, lowrise_single_exit_small, lowrise_single_exit_over_500, villa_private_base, villa_private_ground_1500, villa_private_basement_1500, villa_commercial_base, villa_commercial_plot_20000, villa_commercial_ground_1500, villa_commercial_basement_1500, lowrise_public_gf_missing, lowrise_residential_gf_missing, lowrise_residential_plot_missing]
+    suppresses: [lowrise_public_upto_500, lowrise_public_501_3600, lowrise_public_over_3600, lowrise_residential_upto_3600, lowrise_residential_over_3600, lowrise_residential_large_plot_tier1, lowrise_residential_large_plot_tier2, lowrise_residential_large_plot_tier3, lowrise_single_exit_small, lowrise_single_exit_over_500, villa_private_base, villa_private_ground_1500, villa_private_basement_1500, villa_private_basement_not_evaluated, villa_commercial_base, villa_commercial_plot_20000, villa_commercial_ground_1500, villa_commercial_basement_1500, villa_commercial_basement_not_evaluated, lowrise_public_gf_missing, lowrise_residential_gf_missing, lowrise_residential_plot_missing]
     section: "Ch 9, #4.5.4 / Table 9.21.d.2 (GF BUA more than 900 m2, two exit stairs)"
     page: "p.710"
     systems:
@@ -1243,7 +1275,7 @@ branches:
         - {exit_stairs_lt: 2}
     # Owner ruling 12.10.2026, P3 App Q1: a converted villa takes Table 9.21.d alone; the
     # Table 9.23 villa rows (#4.7.1, p.716) are suppressed (#4.5.4, p.710).
-    suppresses: [lowrise_public_upto_500, lowrise_public_501_3600, lowrise_public_over_3600, lowrise_residential_upto_3600, lowrise_residential_over_3600, lowrise_residential_large_plot_tier1, lowrise_residential_large_plot_tier2, lowrise_residential_large_plot_tier3, lowrise_single_exit_small, lowrise_single_exit_over_500, villa_private_base, villa_private_ground_1500, villa_private_basement_1500, villa_commercial_base, villa_commercial_plot_20000, villa_commercial_ground_1500, villa_commercial_basement_1500, lowrise_public_gf_missing, lowrise_residential_gf_missing, lowrise_residential_plot_missing]
+    suppresses: [lowrise_public_upto_500, lowrise_public_501_3600, lowrise_public_over_3600, lowrise_residential_upto_3600, lowrise_residential_over_3600, lowrise_residential_large_plot_tier1, lowrise_residential_large_plot_tier2, lowrise_residential_large_plot_tier3, lowrise_single_exit_small, lowrise_single_exit_over_500, villa_private_base, villa_private_ground_1500, villa_private_basement_1500, villa_private_basement_not_evaluated, villa_commercial_base, villa_commercial_plot_20000, villa_commercial_ground_1500, villa_commercial_basement_1500, villa_commercial_basement_not_evaluated, lowrise_public_gf_missing, lowrise_residential_gf_missing, lowrise_residential_plot_missing]
     section: "Ch 9, #4.5.4 / Table 9.21.d.3 (GF BUA more than 900 m2, second exit stair not available)"
     page: "p.710"
     systems:
@@ -1266,7 +1298,7 @@ branches:
 
   - id: lowrise_villa_converted_gf_missing
     match: {height_m_lte: 15, floors_above_grade_lte: 2, villa_converted_use_is: true, ground_floor_bua_m2_lte: 0}
-    suppresses: [lowrise_public_upto_500, lowrise_public_501_3600, lowrise_public_over_3600, lowrise_residential_upto_3600, lowrise_residential_over_3600, lowrise_residential_large_plot_tier1, lowrise_residential_large_plot_tier2, lowrise_residential_large_plot_tier3, lowrise_single_exit_small, lowrise_single_exit_over_500, villa_private_base, villa_private_ground_1500, villa_private_basement_1500, villa_commercial_base, villa_commercial_plot_20000, villa_commercial_ground_1500, villa_commercial_basement_1500, lowrise_public_gf_missing, lowrise_residential_gf_missing, lowrise_residential_plot_missing]
+    suppresses: [lowrise_public_upto_500, lowrise_public_501_3600, lowrise_public_over_3600, lowrise_residential_upto_3600, lowrise_residential_over_3600, lowrise_residential_large_plot_tier1, lowrise_residential_large_plot_tier2, lowrise_residential_large_plot_tier3, lowrise_single_exit_small, lowrise_single_exit_over_500, villa_private_base, villa_private_ground_1500, villa_private_basement_1500, villa_private_basement_not_evaluated, villa_commercial_base, villa_commercial_plot_20000, villa_commercial_ground_1500, villa_commercial_basement_1500, villa_commercial_basement_not_evaluated, lowrise_public_gf_missing, lowrise_residential_gf_missing, lowrise_residential_plot_missing]
     section: "Ch 9, #4.5.4 / Table 9.21.d"
     page: "p.710"
     systems:
