@@ -145,6 +145,51 @@ def test_F9A_03_blank_plot_never_takes_the_lowest_row():
                  "not_evaluated")
 
 
+def test_R2b_blank_basement_depth_never_takes_the_not_high_depth_row():
+    """p.45 #1.7.45 / ruling R2b: more than 7 m below is high depth even with 2
+    basements, and takes Table 9.20.a row H (sprinklers, wet riser, 750 gpm). A
+    1- or 2-basement building with depth left blank is never taken as 7 m or
+    less (same as Ch 10 sc_basement_depth_not_entered; F9A-03)."""
+    kw = dict(occupancy="residential", height_m=18, floors_above_grade=5,
+              floors_below_grade=2, ground_floor_bua_m2=800, plot_area_m2=3000,
+              gross_floor_area_m2=4000)
+    blank = report(depth_below_grade_m=0, **kw)
+    ne = named(blank, "Basement Depth (Table 9.20.a row H) - NOT EVALUATED",
+               "not_evaluated")
+    assert len(ne) == 1 and ne[0].page_ref == "p.700, p.45"
+    assert "high_depth_depth_not_entered" in branches(blank)
+    assert "midrise_residential_upto_900" not in branches(blank)
+    assert not named(blank, "Automatic Sprinkler System", "not_required")
+    known_deep = report(depth_below_grade_m=8, **kw)
+    assert "midrise_public_small_plot" in branches(known_deep)
+    assert named(known_deep, "Automatic Sprinkler System (full coverage", "required")
+    assert pump(known_deep).spec.startswith("750 gpm")
+    known_shallow = report(depth_below_grade_m=6, **kw)
+    assert "midrise_residential_upto_900" in branches(known_shallow)
+    assert named(known_shallow, "Automatic Sprinkler System", "not_required")
+    three = report(occupancy="residential", height_m=18, floors_above_grade=5,
+                   floors_below_grade=3, depth_below_grade_m=0,
+                   ground_floor_bua_m2=800, plot_area_m2=3000, gross_floor_area_m2=4000)
+    assert "midrise_public_small_plot" in branches(three)
+    assert not named(three, "Basement Depth (Table 9.20.a row H) - NOT EVALUATED")
+    hotel = report(occupancy="hotel_a", height_m=18, floors_above_grade=5,
+                   floors_below_grade=2, depth_below_grade_m=0,
+                   ground_floor_bua_m2=800, plot_area_m2=3000, gross_floor_area_m2=4000)
+    assert "midrise_public_small_plot" in branches(hotel)
+    assert not named(hotel, "Basement Depth (Table 9.20.a row H) - NOT EVALUATED")
+    low = report(occupancy="business", business_group="B", height_m=12,
+                 floors_above_grade=3, floors_below_grade=2, depth_below_grade_m=0,
+                 ground_floor_bua_m2=400, plot_area_m2=2000, gross_floor_area_m2=1200)
+    assert "lowrise_residential_upto_3600" not in branches(low)
+    assert named(low, "Basement Depth (Table 9.20.a row H) - NOT EVALUATED",
+                 "not_evaluated")
+    none = report(occupancy="residential", height_m=18, floors_above_grade=5,
+                  floors_below_grade=0, depth_below_grade_m=0,
+                  ground_floor_bua_m2=800, plot_area_m2=3000, gross_floor_area_m2=4000)
+    assert not named(none, "Basement Depth (Table 9.20.a row H) - NOT EVALUATED")
+    assert "midrise_residential_upto_900" in branches(none)
+
+
 # ------------------------------------------------------------ F9A-04 / PR #18 residual
 def test_F9A_04_single_exit_over_3600_takes_table_9_21_c_only():
     """p.709 #4.5.3 / Table 9.21.c.2 'MORE THAN 500 m2' (no upper bound): 300 gpm @ 4.5 bar."""
