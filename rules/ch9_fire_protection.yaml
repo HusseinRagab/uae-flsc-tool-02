@@ -719,6 +719,31 @@ branches:
         spec: "Not evaluated: choose the occupancy of the building above grade"
         detail: "Table 9.20.a (p.700) lists the #4.4.1 occupancies and row H (high depth underground buildings or buildings with 3 or more basements); Tables 9.20.b-9.20.d (p.701-704) list residential, business, healthcare B/C, mercantile C, animal housing and detention. None lists a low depth underground building (#1.7.44, p.45) at midrise height, so the tool does not pick a row: select the occupancy of the building above grade and enter the basements (audit CH9A-19)."
 
+  # Ruling R2b (12.10.2026): a building of 23 m or less that is high depth (#1.7.45:
+  # more than 7 m below, even with 2 or fewer basements) takes Table 9.20.a row H, not
+  # Table 9.20.b / 9.21. Ch 10 already names a blank depth (sc_basement_depth_not_entered).
+  # Ch 9 must not take the not-high-depth row as a pass: 1 or 2 basements with depth left
+  # blank is never treated as 7 m or less. Midrise public occupancies already take
+  # Table 9.20.a regardless, so they are not listed. Three or more basements are high
+  # depth by count even with depth blank.
+  - id: high_depth_depth_not_entered
+    match:
+      floors_below_grade_gt: 0
+      floors_below_grade_lte: 2
+      depth_below_grade_m_lte: 0
+      height_m_lt: 23
+      is_high_depth_is: false
+      any_of:
+        - {occupancy_group_is: midrise_residential}
+        - {height_m_lte: 15, occupancy_group_is: lowrise_public}
+    suppresses: [midrise_residential_upto_900, midrise_residential_901_3600, midrise_residential_over_3600, midrise_residential_large_plot, midrise_residential_gf_missing, midrise_residential_plot_missing, midrise_single_exit_small, lowrise_public_upto_500, lowrise_public_501_3600, lowrise_public_over_3600, lowrise_public_large_plot, lowrise_public_gf_missing, lowrise_public_plot_missing, lowrise_residential_upto_3600, lowrise_residential_over_3600, lowrise_residential_large_plot, lowrise_residential_large_plot_tier1, lowrise_residential_large_plot_tier2, lowrise_residential_large_plot_tier3, lowrise_residential_gf_missing, lowrise_residential_plot_missing, lowrise_single_exit_small, lowrise_single_exit_over_500]
+    section: "Ch 9, #4.4.1 / Table 9.20.a row H; Ch 1 #1.7.45"
+    page: "p.700, p.45"
+    systems:
+      - name: "Basement Depth (Table 9.20.a row H) - NOT EVALUATED"
+        spec: "Not evaluated: enter the depth below grade"
+        detail: "Table 9.20.a row H (p.700) and ruling R2b (12.10.2026) give Table 9.20.a (sprinklers throughout, wet riser, 750/1000 gpm at 6.9 bar) to a building of 23 m or less that is high depth: more than 7 m below the level of exit discharge, even with 2 or fewer basements (Ch 1 #1.7.45, p.45). Tables 9.20.b / 9.21 apply only where the building is not high depth. A basement is stated (1 or 2 floors below grade) but the depth below grade is not entered, so whether row H applies is not evaluated. A blank depth is never taken as 7 m or less (same as Ch 10 sc_basement_depth_not_entered). The not-high-depth row is not printed: a missing input is never taken as a pass."
+
   # ---- Midrise residential group (Table 9.20.b, #4.4.2, p.701-702) ----
   # Rows 1-3 are tiers on the ground-floor built-up area; row 4 (plot more
   # than 20,000 m2) adds yard hydrants and the 1000 gpm / 60 min duty on top
