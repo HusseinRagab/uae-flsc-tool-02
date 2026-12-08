@@ -77,6 +77,26 @@ general:
         code_ref: "Ch 9, Table 9.6 item 13.iv"
         page_ref: "p.584"
         detail: "The most remote landing valve is 90 m or more above the lowest fire pump set (building height plus depth to the pump room). Table 9.6 item 13.iv: where the most remote landing valve is located at a height of 90 m from the fire pump location, a second set of fire pumps and dedicated water tanks shall be provided."
+  # Pump head is height plus depth to the lowest-basement pump (unless the pump
+  # room is at grade). A blank depth is never taken as 0 m of head: Table 9.6
+  # item 13.iv would then silently skip the second pump set (e.g. 85 m with two
+  # basements left at depth 0 prints no second set; 8 m of depth makes the head
+  # 93 m and requires it). Same missing-input rule as Ch 10 sc_basement_depth_not_entered.
+  - id: g_second_pump_set_90m_missing
+    when:
+      floors_below_grade_gt: 0
+      depth_below_grade_m_lte: 0
+      pump_room_at_grade_is: false
+      pump_head_height_m_lt: 90
+      any_of:
+        - {height_m_gte: 45, height_m_lte: 90}
+        - {building_category_is: mall, height_m_gte: 45}
+    systems:
+      - name: "Second Fire Pump Set + Dedicated Water Tank (Table 9.6 item 13.iv) - NOT EVALUATED"
+        spec: "Not evaluated: enter the depth below grade"
+        code_ref: "Ch 9, Table 9.6 item 13.iv"
+        page_ref: "p.584"
+        detail: "Table 9.6 item 13.iv (p.584) requires a second fire pump set and dedicated water tanks when the most remote landing valve is 90 m or more above the lowest fire pump set. The tool measures that head as building height plus depth to the pump room in the lowest basement. A basement is stated but the depth below grade is not entered, so whether the head reaches 90 m is not evaluated. A blank depth is never taken as 0 m of extra head (same as Ch 10 sc_basement_depth_not_entered)."
   - id: g_mall_riser_zoning_45m
     # Ruling R6 (12.10.2026): Table 9.22 has no zoning items; tall buildings of
     # any occupancy take Table 9.6 item 13 (#4.2.1 / #4.3.1).
@@ -89,6 +109,20 @@ general:
         code_ref: "Ch 9, Table 9.6 item 13.iii"
         page_ref: "p.584"
         detail: "The most remote landing valve is 45 m or more above the fire pump (building height plus depth to the pump room). Table 9.6 item 13.iii: when the most remote landing valve is located at a height of 45 m from the fire pump location, the risers shall be zoned into High Zone and Low Zone with looping (Figure 9.8.B). Item 13.i: maximum pressure anywhere in the wet riser system 24 bar with the pump set to cut off at 140% of rated pressure. Mall flows stay per Table 9.22 (ruling R6, 12.10.2026)."
+  - id: g_mall_riser_zoning_45m_missing
+    when:
+      building_category_is: mall
+      height_m_gte: 23
+      height_m_lt: 45
+      floors_below_grade_gt: 0
+      depth_below_grade_m_lte: 0
+      pump_room_at_grade_is: false
+    systems:
+      - name: "Wet Riser Zoning - High Zone and Low Zone, looped - NOT EVALUATED"
+        spec: "Not evaluated: enter the depth below grade"
+        code_ref: "Ch 9, Table 9.6 item 13.iii"
+        page_ref: "p.584"
+        detail: "Ruling R6 (12.10.2026): a mall of 23 m or more takes Table 9.6 item 13.iii High Zone / Low Zone looping when the most remote landing valve is 45 m or more above the fire pump (building height plus depth to the pump room). A basement is stated but the depth below grade is not entered, so whether the head reaches 45 m is not evaluated. A blank depth is never taken as 0 m of extra head (same as Ch 10 sc_basement_depth_not_entered). Mall flows stay per Table 9.22."
   - id: g_storage_sprinkler_over_3floors
     when:
       building_category_is: storage_industrial
@@ -587,6 +621,27 @@ branches:
       - name: "Plot Area more than 20,000 m2 (Table 9.18 A / Table 9.19 A, C) - NOT EVALUATED"
         spec: "Not evaluated: enter the plot area"
         detail: "Tables 9.18 and 9.19 (p.696-699) split on the plot area: more than 20,000 m2 adds yard fire hydrants and the combined pump duty at the most remote landing valve and the yard hydrant (Table 9.18.A, Table 9.19.A and C); up to 20,000 m2 takes rows B / D. The plot area was not entered, so the small-plot row is printed and the large-plot row is not evaluated. A blank plot area never counts as a pass (audit F9A-03, 28.10.2026)."
+
+  # Table 9.19 A/B vs C/D split on pump head 45 m (Table 9.6 item 13.iii High/Low
+  # zones). Height alone below 45 m with a basement and depth left blank would
+  # take C/D (unzoned wet riser) as a pass; 40 m + 8 m of basement depth is 48 m
+  # and takes A/B. Sprinklers, wet riser and pump are required on both sides, so
+  # the C/D row stays; the 45 m zoning itself is named, never skipped. Ch 10
+  # already names a blank depth (sc_basement_depth_not_entered).
+  - id: highrise_pump_head_45_not_entered
+    match:
+      height_m_gte: 23
+      height_m_lt: 45
+      floors_below_grade_gt: 0
+      depth_below_grade_m_lte: 0
+      pump_room_at_grade_is: false
+      occupancy_not: [villa_private, villa_commercial, mall_covered, mall_open, mall_mixed]
+    section: "Ch 9, #4.3.1 / Table 9.19; Table 9.6 item 13.iii"
+    page: "p.698-699, p.584"
+    systems:
+      - name: "Pump Head 45 m (Table 9.19 A/B High/Low Zones) - NOT EVALUATED"
+        spec: "Not evaluated: enter the depth below grade"
+        detail: "Table 9.19 rows A/B (p.698) apply when the most remote landing valve is 45 m or more above the lowest fire pump set (row heading; Table 9.6 item 13.iii zones the risers into High Zone and Low Zone). Rows C/D (p.699) apply below that head. The tool measures the head as building height plus depth to the pump room in the lowest basement. A basement is stated but the depth below grade is not entered, so whether rows A/B apply is not evaluated. A blank depth is never taken as 0 m of extra head (same as Ch 10 sc_basement_depth_not_entered). Sprinklers, wet riser and pump from the below-45 m row stay: both sides of the split require them."
 
   - id: highrise_detention_note
     match: {height_m_gte: 23, occupancy_in: [detention_a, detention_b, detention_c]}
