@@ -145,6 +145,59 @@ def test_F9A_03_blank_plot_never_takes_the_lowest_row():
                  "not_evaluated")
 
 
+def test_blank_basement_depth_never_passes_pump_head_zoning_or_second_set():
+    """p.584 Table 9.6 item 13 / p.698 Table 9.19: pump head is height plus depth
+    to the lowest-basement pump. A blank depth is never 0 m of extra head
+    (same as Ch 10 sc_basement_depth_not_entered). 40 m + 8 m takes Table 9.19.B
+    (High/Low zones); 85 m + 8 m requires the second pump set."""
+    kw40 = dict(occupancy="residential", height_m=40, floors_above_grade=12,
+                floors_below_grade=2, ground_floor_bua_m2=1500, plot_area_m2=5000,
+                gross_floor_area_m2=15000)
+    blank40 = report(depth_below_grade_m=0, **kw40)
+    assert "highrise_23_45" in branches(blank40)
+    ne45 = named(blank40, "Pump Head 45 m (Table 9.19 A/B High/Low Zones) - NOT EVALUATED",
+                 "not_evaluated")
+    assert len(ne45) == 1 and "p.698-699, p.584" in (ne45[0].page_ref or "")
+    assert "highrise_pump_head_45_not_entered" in branches(blank40)
+    assert not named(blank40, "Wet Riser System (zoned per Table 9.6.13)", "required")
+    assert not named(blank40, "Second Fire Pump Set + Dedicated Water Tank (Table 9.6 item 13.iv) - NOT EVALUATED")
+    deep40 = report(depth_below_grade_m=8, **kw40)
+    assert "highrise_45_90_small_plot" in branches(deep40)
+    assert named(deep40, "Wet Riser System (zoned per Table 9.6.13)", "required")
+    assert not named(deep40, "Pump Head 45 m (Table 9.19 A/B High/Low Zones) - NOT EVALUATED")
+    grade40 = report(depth_below_grade_m=0, pump_room_at_grade=True, **kw40)
+    assert "highrise_23_45" in branches(grade40)
+    assert not named(grade40, "Pump Head 45 m (Table 9.19 A/B High/Low Zones) - NOT EVALUATED")
+    none40 = report(occupancy="residential", height_m=40, floors_above_grade=12,
+                    floors_below_grade=0, depth_below_grade_m=0,
+                    ground_floor_bua_m2=1500, plot_area_m2=5000, gross_floor_area_m2=15000)
+    assert not named(none40, "Pump Head 45 m (Table 9.19 A/B High/Low Zones) - NOT EVALUATED")
+
+    kw85 = dict(occupancy="business", business_group="B", height_m=85,
+                floors_above_grade=24, floors_below_grade=2, ground_floor_bua_m2=2000,
+                plot_area_m2=5000, gross_floor_area_m2=40000)
+    blank85 = report(depth_below_grade_m=0, **kw85)
+    ne90 = named(blank85, "Second Fire Pump Set + Dedicated Water Tank (Table 9.6 item 13.iv) - NOT EVALUATED",
+                 "not_evaluated")
+    assert len(ne90) == 1 and ne90[0].page_ref == "p.584"
+    assert not named(blank85, "Second Fire Pump Set + Dedicated Water Tank", "required")
+    deep85 = report(depth_below_grade_m=8, **kw85)
+    assert named(deep85, "Second Fire Pump Set + Dedicated Water Tank", "required")
+    assert not named(deep85, "Second Fire Pump Set + Dedicated Water Tank (Table 9.6 item 13.iv) - NOT EVALUATED")
+
+    mall_kw = dict(occupancy="mall_covered", height_m=40, floors_above_grade=8,
+                   floors_below_grade=2, ground_floor_bua_m2=20000, plot_area_m2=40000,
+                   gross_floor_area_m2=80000)
+    blank_mall = report(depth_below_grade_m=0, **mall_kw)
+    ne_mall = named(blank_mall, "Wet Riser Zoning - High Zone and Low Zone, looped - NOT EVALUATED",
+                    "not_evaluated")
+    assert len(ne_mall) == 1
+    assert not named(blank_mall, "Wet Riser Zoning - High Zone and Low Zone, looped", "required")
+    deep_mall = report(depth_below_grade_m=8, **mall_kw)
+    assert named(deep_mall, "Wet Riser Zoning - High Zone and Low Zone, looped", "required")
+    assert not named(deep_mall, "Wet Riser Zoning - High Zone and Low Zone, looped - NOT EVALUATED")
+
+
 # ------------------------------------------------------------ F9A-04 / PR #18 residual
 def test_F9A_04_single_exit_over_3600_takes_table_9_21_c_only():
     """p.709 #4.5.3 / Table 9.21.c.2 'MORE THAN 500 m2' (no upper bound): 300 gpm @ 4.5 bar."""
